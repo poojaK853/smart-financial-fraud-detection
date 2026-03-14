@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SMART CRIME — Financial Fraud Detection</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="styles.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="noise"></div>
+
+<!-- ══ SIDEBAR ══ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <svg class="logo-mark" viewBox="0 0 36 36" fill="none">
+      <path d="M18 2L34 10V26L18 34L2 26V10L18 2Z" stroke="currentColor" stroke-width="1.5"/>
+      <path d="M18 8L28 13V23L18 28L8 23V13L18 8Z" fill="currentColor" opacity="0.12" stroke="currentColor" stroke-width="1"/>
+      <circle cx="18" cy="18" r="3.5" fill="currentColor"/>
+    </svg>
+    <div>
+      <div class="logo-title">SMART CRIME</div>
+      <div class="logo-caption">Fraud Intelligence v3.0</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <a class="nav-item active" data-page="analyze" href="#">
+      <svg viewBox="0 0 20 20" fill="none"><path d="M10 2L18 6V14L10 18L2 14V6L10 2Z" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="10" r="2.5" fill="currentColor"/></svg>
+      Analyze
+    </a>
+    <a class="nav-item" data-page="dashboard" href="#">
+      <svg viewBox="0 0 20 20" fill="none"><rect x="2" y="11" width="4" height="7" rx="1" stroke="currentColor" stroke-width="1.4"/><rect x="8" y="7" width="4" height="11" rx="1" stroke="currentColor" stroke-width="1.4"/><rect x="14" y="3" width="4" height="15" rx="1" stroke="currentColor" stroke-width="1.4"/></svg>
+      Dashboard
+    </a>
+    <a class="nav-item" data-page="transactions" href="#">
+      <svg viewBox="0 0 20 20" fill="none"><path d="M3 5h14M3 10h14M3 15h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      Transactions
+    </a>
+    <a class="nav-item" data-page="alerts" href="#">
+      <svg viewBox="0 0 20 20" fill="none"><path d="M10 2a6 6 0 0 1 6 6c0 4 2 5 2 5H2s2-1 2-5a6 6 0 0 1 6-6Z" stroke="currentColor" stroke-width="1.4"/><path d="M8.5 17a1.5 1.5 0 0 0 3 0" stroke="currentColor" stroke-width="1.4"/></svg>
+      Alerts
+      <span class="nav-badge" id="nav-alert-count" style="display:none">0</span>
+    </a>
+    <a class="nav-item" data-page="bulk" href="#">
+      <svg viewBox="0 0 20 20" fill="none"><rect x="2" y="3" width="16" height="3" rx="1" stroke="currentColor" stroke-width="1.4"/><rect x="2" y="9" width="16" height="3" rx="1" stroke="currentColor" stroke-width="1.4"/><rect x="2" y="15" width="10" height="3" rx="1" stroke="currentColor" stroke-width="1.4"/></svg>
+      Bulk Analysis
+    </a>
+    <a class="nav-item" data-page="intel" href="#">
+      <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.4"/><path d="M10 6v4l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      Intel
+    </a>
+    <a class="nav-item" data-page="model" href="#">
+      <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="3" stroke="currentColor" stroke-width="1.4"/><path d="M10 2v3M10 15v3M2 10h3M15 10h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      Model Info
+    </a>
+  </nav>
+
+  <!-- Quick Fill -->
+  <div class="quick-examples">
+    <div class="qe-title">Quick Fill</div>
+    <button class="qe-btn" onclick="fillExample('fraud1')"><span class="qe-dot red"></span>High-Risk Transfer</button>
+    <button class="qe-btn" onclick="fillExample('fraud2')"><span class="qe-dot red"></span>Cash-Out Fraud</button>
+    <button class="qe-btn" onclick="fillExample('legit1')"><span class="qe-dot green"></span>Normal Payment</button>
+    <button class="qe-btn" onclick="fillExample('legit2')"><span class="qe-dot green"></span>Small Purchase</button>
+  </div>
+
+  <div class="sidebar-status">
+    <div class="sys-status"><span class="pulse-dot"></span><span>System Online</span></div>
+    <div class="sys-time" id="sys-time">--:--:--</div>
+    <div class="sys-date" id="sys-date">--- --, ----</div>
+  </div>
+</aside>
+
+<!-- ══ MAIN ══ -->
+<div class="main-wrapper">
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-title" id="page-title">Transaction Analysis</div>
+    </div>
+    <div class="topbar-stats">
+      <div class="tstat"><span class="tstat-num" id="ts-total">0</span><span class="tstat-lbl">Analyzed</span></div>
+      <div class="tstat-sep"></div>
+      <div class="tstat"><span class="tstat-num danger" id="ts-fraud">0</span><span class="tstat-lbl">Fraudulent</span></div>
+      <div class="tstat-sep"></div>
+      <div class="tstat"><span class="tstat-num success" id="ts-legit">0</span><span class="tstat-lbl">Legitimate</span></div>
+      <div class="tstat-sep"></div>
+      <div class="tstat"><span class="tstat-num warning" id="ts-rate">0.0%</span><span class="tstat-lbl">Fraud Rate</span></div>
+      <div class="tstat-sep"></div>
+      <button class="topbar-btn" onclick="clearHistory()">Clear History</button>
+    </div>
+  </header>
+
+  <!-- ══ PAGE: ANALYZE ══ -->
+  <div class="page active" id="page-analyze">
+    <div class="analyze-grid">
+
+      <!-- Form Card -->
+      <div class="card form-card">
+        <div class="card-head">
+          <span class="card-tag">INPUT</span>
+          <h2>Transaction Details</h2>
+          <div class="tab-switch">
+            <button class="tab-btn active" onclick="switchTab('basic', this)">Basic</button>
+            <button class="tab-btn" onclick="switchTab('advanced', this)">Advanced</button>
+          </div>
+        </div>
+
+        <form id="txn-form" autocomplete="off">
+          <!-- BASIC TAB -->
+          <div id="tab-basic">
+            <div class="form-row">
+              <div class="form-field">
+                <label>Amount (USD)</label>
+                <div class="field-icon-wrap"><span class="field-icon">$</span>
+                  <input type="number" name="amount" id="f-amount" placeholder="0.00" step="0.01" min="0" required/>
+                </div>
+              </div>
+              <div class="form-field">
+                <label>User Age</label>
+                <input type="number" name="user_age" id="f-age" placeholder="e.g. 34" min="1" max="120"/>
+              </div>
+            </div>
+            <div class="form-field">
+              <label>Transaction Time</label>
+              <input type="datetime-local" name="transaction_time" id="f-time"/>
+            </div>
+            <div class="form-row">
+              <div class="form-field">
+                <label>Location</label>
+                <input type="text" name="location" id="f-location" placeholder="e.g. Mumbai"/>
+              </div>
+              <div class="form-field">
+                <label>Country</label>
+                <input type="text" name="user_country" id="f-country" placeholder="e.g. IN"/>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-field">
+                <label>Payment Method</label>
+                <div class="select-wrap">
+                  <select name="payment_method" id="f-payment">
+                    <option value="" disabled selected>Select</option>
+                    <option value="credit_card">Credit Card</option>
+                    <option value="debit_card">Debit Card</option>
+                    <option value="bank_transfer">Bank Transfer</option>
+                    <option value="digital_wallet">Digital Wallet</option>
+                    <option value="cash">Cash</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-field">
+                <label>Device Type</label>
+                <div class="select-wrap">
+                  <select name="device_type" id="f-device">
+                    <option value="" disabled selected>Select</option>
+                    <option value="mobile">Mobile</option>
+                    <option value="desktop">Desktop</option>
+                    <option value="tablet">Tablet</option>
+                    <option value="pos_terminal">POS Terminal</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-field">
+                <label>Merchant Category</label>
+                <div class="select-wrap">
+                  <select name="merchant_category" id="f-merchant">
+                    <option value="" disabled selected>Select</option>
+                    <option value="retail">Retail</option>
+                    <option value="travel">Travel</option>
+                    <option value="food">Food & Dining</option>
+                    <option value="entertainment">Entertainment</option>
+                    <option value="utilities">Utilities</option>
+                    <option value="healthcare">Healthcare</option>
+                    <option value="crypto">Crypto Exchange</option>
+                    <option value="wire">Wire Transfer</option>
+                    <option value="atm">ATM</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-field">
+                <label>Transaction Type</label>
+                <div class="select-wrap">
+                  <select name="type" id="f-type">
+                    <option value="" disabled selected>Select</option>
+                    <option value="TRANSFER">TRANSFER</option>
+                    <option value="CASH_OUT">CASH_OUT</option>
+                    <option value="PAYMENT">PAYMENT</option>
+                    <option value="CASH_IN">CASH_IN</option>
+                    <option value="DEBIT">DEBIT</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="form-field">
+              <label>Note (optional)</label>
+              <input type="text" name="transaction_note" id="f-note" placeholder="e.g. Monthly rent payment"/>
+            </div>
+          </div>
+
+          <!-- ADVANCED TAB -->
+          <div id="tab-advanced" style="display:none">
+            <div class="info-banner">These balance fields directly match the trained model's features and produce the most accurate predictions.</div>
+            <div class="form-field">
+              <label>Step (Simulation Hour 1–744)</label>
+              <input type="number" name="step" id="f-step" placeholder="e.g. 1" min="1" max="744"/>
+            </div>
+            <div class="field-section-label">Sender Account Balances</div>
+            <div class="form-row">
+              <div class="form-field">
+                <label>Balance Before TX</label>
+                <div class="field-icon-wrap"><span class="field-icon">$</span>
+                  <input type="number" name="oldbalanceOrg" id="f-oldbalOrg" placeholder="e.g. 50000" step="0.01" min="0"/>
+                </div>
+              </div>
+              <div class="form-field">
+                <label>Balance After TX</label>
+                <div class="field-icon-wrap"><span class="field-icon">$</span>
+                  <input type="number" name="newbalanceOrig" id="f-newbalOrg" placeholder="e.g. 0.00" step="0.01" min="0"/>
+                </div>
+              </div>
+            </div>
+            <div class="field-section-label">Receiver Account Balances</div>
+            <div class="form-row">
+              <div class="form-field">
+                <label>Balance Before TX</label>
+                <div class="field-icon-wrap"><span class="field-icon">$</span>
+                  <input type="number" name="oldbalanceDest" id="f-oldbalDest" placeholder="e.g. 0.00" step="0.01" min="0"/>
+                </div>
+              </div>
+              <div class="form-field">
+                <label>Balance After TX</label>
+                <div class="field-icon-wrap"><span class="field-icon">$</span>
+                  <input type="number" name="newbalanceDest" id="f-newbalDest" placeholder="e.g. 0.00" step="0.01" min="0"/>
+                </div>
+              </div>
+            </div>
+            <div class="form-field flag-field">
+              <label class="toggle-label">
+                <input type="checkbox" name="isFlaggedFraud" id="f-flagged" value="1"/>
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                Pre-Flagged by System Rules
+              </label>
+            </div>
+          </div>
+
+          <button type="submit" id="submit-btn" class="analyze-btn">
+            <span id="btn-label">Run Analysis</span>
+            <svg id="btn-arrow" viewBox="0 0 20 20" fill="none"><path d="M4 10h12M12 6l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div class="btn-loader" id="btn-loader" style="display:none"><div class="spinner"></div></div>
+          </button>
+        </form>
+      </div>
+
+      <!-- Result Card -->
+      <div class="card result-card">
+        <div class="card-head">
+          <span class="card-tag">RESULT</span>
+          <h2>Threat Assessment</h2>
+          <span class="txn-id-badge" id="result-txn-id" style="display:none"></span>
+        </div>
+
+        <div id="result-idle" class="result-idle">
+          <div class="idle-visual">
+            <svg viewBox="0 0 120 120" fill="none">
+              <circle cx="60" cy="60" r="50" stroke="var(--border)" stroke-width="1" stroke-dasharray="4 6"/>
+              <circle cx="60" cy="60" r="35" stroke="var(--border)" stroke-width="1"/>
+              <path d="M60 25L60 95M25 60L95 60" stroke="var(--border)" stroke-width="1"/>
+              <circle cx="60" cy="60" r="8" stroke="var(--accent)" stroke-width="1.5" fill="none"/>
+              <circle cx="60" cy="60" r="2" fill="var(--accent)" opacity="0.5"/>
+            </svg>
+          </div>
+          <p class="idle-msg">Use <strong>Quick Fill</strong> in the sidebar for instant examples,<br/>or enter transaction details and click Run Analysis.</p>
+        </div>
+
+        <div id="result-data" style="display:none">
+          <!-- Gauge -->
+          <div class="gauge-wrap">
+            <svg class="gauge-svg" viewBox="0 0 200 110">
+              <path d="M20 100 A80 80 0 0 1 180 100" stroke="var(--surface3)" stroke-width="14" fill="none" stroke-linecap="round"/>
+              <path id="gauge-arc" d="M20 100 A80 80 0 0 1 180 100" stroke="var(--accent)" stroke-width="14" fill="none" stroke-linecap="round"
+                stroke-dasharray="251.2" stroke-dashoffset="251.2" style="transition: stroke-dashoffset 1s cubic-bezier(.16,1,.3,1), stroke 0.6s ease"/>
+            </svg>
+            <div class="gauge-center">
+              <div class="gauge-pct" id="gauge-pct">0%</div>
+              <div class="gauge-lbl">FRAUD PROBABILITY</div>
+            </div>
+          </div>
+
+          <!-- Verdict -->
+          <div class="verdict" id="verdict-box">
+            <div class="verdict-icon" id="verdict-icon"></div>
+            <div class="verdict-info">
+              <div class="verdict-title" id="verdict-title"></div>
+              <div class="verdict-desc" id="verdict-desc"></div>
+            </div>
+            <div class="risk-chip" id="risk-chip"></div>
+          </div>
+
+          <!-- Risk Factors -->
+          <div class="risk-factors-box">
+            <div class="rf-title">Risk Factors</div>
+            <div id="risk-factors-list"></div>
+          </div>
+
+          <!-- Explanation -->
+          <div class="expl-box">
+            <div class="expl-hd">
+              <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.2"/><path d="M8 7v4M8 5.5v.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+              Model Explanation
+            </div>
+            <p id="expl-text"></p>
+          </div>
+
+          <!-- Feedback -->
+          <div class="feedback-box">
+            <div class="fb-title">Was this prediction correct?</div>
+            <div class="fb-btns">
+              <button class="fb-btn fb-yes" onclick="submitFeedback(true)">✓ Yes, Correct</button>
+              <button class="fb-btn fb-no" onclick="submitFeedback(false)">✗ No, Incorrect</button>
+            </div>
+            <div id="fb-thanks" style="display:none" class="fb-thanks">Thank you for your feedback!</div>
+          </div>
+        </div>
+
+        <div id="result-error" style="display:none" class="error-box">
+          <svg viewBox="0 0 20 20" fill="none"><path d="M10 3L18 17H2L10 3Z" stroke="var(--danger)" stroke-width="1.4"/><path d="M10 9v3M10 14.5v.5" stroke="var(--danger)" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <p id="error-msg"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent History -->
+    <div class="card table-card">
+      <div class="card-head">
+        <span class="card-tag">HISTORY</span>
+        <h2>Recent Transactions</h2>
+        <div class="table-filters">
+          <select id="filter-risk" onchange="filterTable()" class="filter-select">
+            <option value="">All Risk Levels</option>
+            <option value="High">High</option>
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+          </select>
+          <select id="filter-status" onchange="filterTable()" class="filter-select">
+            <option value="">All Status</option>
+            <option value="fraud">Fraud Only</option>
+            <option value="legit">Legit Only</option>
+          </select>
+        </div>
+        <span class="card-count" id="history-count">0 records</span>
+      </div>
+      <div class="table-wrap">
+        <table class="txn-table">
+          <thead>
+            <tr><th>ID</th><th>Time</th><th>Type</th><th>Amount</th><th>Location</th><th>Probability</th><th>Risk</th><th>Status</th><th>Action</th></tr>
+          </thead>
+          <tbody id="txn-tbody">
+            <tr class="empty-row"><td colspan="9">No transactions analyzed yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ PAGE: DASHBOARD ══ -->
+  <div class="page" id="page-dashboard">
+    <div class="dashboard-kpis">
+      <div class="card kpi-card">
+        <div class="kpi-icon kpi-blue"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2L22 7V17L12 22L2 17V7L12 2Z" stroke="currentColor" stroke-width="1.5"/></svg></div>
+        <div class="kpi-val" id="kpi-total">0</div><div class="kpi-lbl">Total Analyzed</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-icon kpi-red"><svg viewBox="0 0 24 24" fill="none"><path d="M12 4L20 20H4L12 4Z" stroke="currentColor" stroke-width="1.5"/></svg></div>
+        <div class="kpi-val danger" id="kpi-fraud">0</div><div class="kpi-lbl">Fraudulent</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-icon kpi-green"><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="kpi-val success" id="kpi-legit">0</div><div class="kpi-lbl">Legitimate</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-icon kpi-amber"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/><path d="M12 7v5l3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        <div class="kpi-val warning" id="kpi-rate">0.0%</div><div class="kpi-lbl">Fraud Rate</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-icon kpi-purple"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" fill="currentColor" opacity="0.7"/></svg></div>
+        <div class="kpi-val purple" id="kpi-avg-amount">$0</div><div class="kpi-lbl">Avg Amount</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-icon kpi-orange"><svg viewBox="0 0 24 24" fill="none"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+        <div class="kpi-val orange" id="kpi-alerts">0</div><div class="kpi-lbl">Active Alerts</div>
+      </div>
+    </div>
+
+    <div class="dashboard-charts">
+      <div class="card chart-card">
+        <div class="card-head"><span class="card-tag">DISTRIBUTION</span><h2>Fraud vs Legitimate</h2></div>
+        <div class="donut-wrap">
+          <canvas id="pieChart"></canvas>
+          <div class="donut-inner"><div class="donut-val" id="donut-pct">—</div><div class="donut-sub">fraud rate</div></div>
+        </div>
+      </div>
+      <div class="card chart-card chart-wide">
+        <div class="card-head"><span class="card-tag">TREND</span><h2>Fraud Probability — Last 20</h2></div>
+        <canvas id="trendChart" style="max-height:220px"></canvas>
+      </div>
+      <div class="card chart-card">
+        <div class="card-head"><span class="card-tag">RISK</span><h2>Risk Distribution</h2></div>
+        <canvas id="riskChart" style="max-height:220px"></canvas>
+      </div>
+      <div class="card chart-card chart-wide">
+        <div class="card-head"><span class="card-tag">TYPE</span><h2>By Transaction Type</h2></div>
+        <canvas id="typeChart" style="max-height:220px"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ PAGE: TRANSACTIONS ══ -->
+  <div class="page" id="page-transactions">
+    <div class="card">
+      <div class="card-head">
+        <span class="card-tag">ALL TRANSACTIONS</span>
+        <h2>Transaction History</h2>
+        <div class="table-filters">
+          <select id="txn-filter-risk" onchange="loadAllTransactions()" class="filter-select">
+            <option value="">All Risk</option>
+            <option value="High">High</option>
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+          </select>
+          <label class="toggle-label small-toggle">
+            <input type="checkbox" id="txn-fraud-only" onchange="loadAllTransactions()"/>
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            Fraud Only
+          </label>
+        </div>
+        <span class="card-count" id="all-txn-count">0 records</span>
+      </div>
+      <div class="table-wrap">
+        <table class="txn-table">
+          <thead>
+            <tr><th>ID</th><th>Time</th><th>Type</th><th>Amount</th><th>Location</th><th>Age</th><th>Device</th><th>Probability</th><th>Risk</th><th>Status</th><th>Feedback</th></tr>
+          </thead>
+          <tbody id="all-txn-tbody">
+            <tr class="empty-row"><td colspan="11">No transactions yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pagination" id="txn-pagination"></div>
+    </div>
+  </div>
+
+  <!-- ══ PAGE: ALERTS ══ -->
+  <div class="page" id="page-alerts">
+    <div class="card">
+      <div class="card-head">
+        <span class="card-tag">ALERTS</span>
+        <h2>Active Threat Alerts</h2>
+        <button class="small-btn" onclick="loadAlerts()">Refresh</button>
+      </div>
+      <div id="alerts-list" class="alerts-list">
+        <div class="empty-state">No alerts. System is monitoring transactions.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ PAGE: BULK ══ -->
+  <div class="page" id="page-bulk">
+    <div class="card">
+      <div class="card-head"><span class="card-tag">BULK</span><h2>Bulk Transaction Analysis</h2></div>
+      <p class="info-banner">Paste a JSON array of transactions below. Each transaction follows the same schema as the single analysis form. Max 100 per batch.</p>
+      <div class="bulk-example-btn">
+        <button class="small-btn" onclick="fillBulkExample()">Load Example JSON</button>
+      </div>
+      <textarea id="bulk-input" class="bulk-textarea" placeholder='[{"amount": 181, "type": "TRANSFER", "oldbalanceOrg": 181, "newbalanceOrig": 0, "oldbalanceDest": 0, "newbalanceDest": 0}, ...]'></textarea>
+      <button class="analyze-btn" onclick="runBulkAnalysis()" id="bulk-btn" style="margin-top:16px">
+        <span id="bulk-btn-label">Run Bulk Analysis</span>
+      </button>
+      <div id="bulk-results" style="display:none; margin-top:24px">
+        <div class="bulk-summary" id="bulk-summary"></div>
+        <div class="table-wrap" style="margin-top:16px">
+          <table class="txn-table">
+            <thead><tr><th>ID</th><th>Amount</th><th>Type</th><th>Probability</th><th>Risk</th><th>Status</th></tr></thead>
+            <tbody id="bulk-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ PAGE: INTEL ══ -->
+  <div class="page" id="page-intel">
+    <div id="gemini-card" class="card gemini-card" style="display:none; margin-bottom:20px">
+      <div class="card-head"><span class="card-tag ai-tag">AI BRIEF</span><h2>Current Threat Landscape</h2></div>
+      <p id="gemini-text" class="gemini-body"></p>
+    </div>
+    <div class="intel-grid" id="intel-grid"></div>
+  </div>
+
+  <!-- ══ PAGE: MODEL ══ -->
+  <div class="page" id="page-model">
+    <div class="model-grid">
+      <div class="card">
+        <div class="card-head"><span class="card-tag">MODEL</span><h2>Model Information</h2></div>
+        <div id="model-info-content" class="model-info-list"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-tag">FEATURES</span><h2>Input Features</h2></div>
+        <div id="feature-list" class="feature-tags"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-tag">HEALTH</span><h2>API Health</h2></div>
+        <div id="health-content" class="model-info-list"></div>
+        <button class="small-btn" style="margin-top:16px" onclick="loadModelInfo()">Refresh</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main-wrapper -->
+
+<script src="app.js"></script>
+</body>
+</html>
